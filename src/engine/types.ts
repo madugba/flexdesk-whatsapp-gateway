@@ -32,6 +32,8 @@ export type DisconnectDisposition =
   | 'replaced'
   /** The stored session is unusable and must be linked again. */
   | 'relink'
+  /** WhatsApp refused to link a new number because it no longer accepts this gateway's WhatsApp Web version. */
+  | 'client_outdated'
   /** The QR code expired before it was scanned. */
   | 'qr_expired';
 

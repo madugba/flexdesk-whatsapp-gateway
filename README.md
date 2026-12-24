@@ -154,6 +154,7 @@ Reference implementation: `src/webhooks/signature.ts`.
 - **Stuck webhook events:** `GET /v1/status` shows `webhooks.failed`; parked events are in `webhook_outbox` (`failed_at` set).
 - **Deploys:** the new instance answers health checks immediately and takes over connections as soon as the old one stops (a few seconds).
 - **Upgrading Baileys:** WhatsApp changes its protocol; pin the version, upgrade on a branch and run the tests.
+  Close code 405 in the logs means WhatsApp stopped accepting the pinned version: no QR code appears until Baileys is upgraded.
 
 ## Development
 

@@ -61,6 +61,8 @@ test('disconnects are classified so we never fight WhatsApp or loop on a dead se
   for (const code of [500, 411, 403]) assert.equal(classifyDisconnect(code, true), 'relink');
   assert.equal(classifyDisconnect(408, false), 'qr_expired');
   assert.equal(classifyDisconnect(undefined, false), 'qr_expired');
+  assert.equal(classifyDisconnect(405, false), 'client_outdated');
+  assert.equal(classifyDisconnect(405, true), 'reconnect', 'a linked number must not lose its link');
   assert.equal(classifyDisconnect(408, true), 'reconnect');
   assert.equal(classifyDisconnect(503, true), 'reconnect');
 });

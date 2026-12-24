@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { reconnectDelayMs } from '../engine/disconnect.js';
+import { CLIENT_OUTDATED, reconnectDelayMs } from '../engine/disconnect.js';
 import { parseRecipient, phoneToJid } from '../engine/jid.js';
 import type { Engine, EngineEvent, EngineFactory, InboundMessage, OutboundDocument, SessionStatus } from '../engine/types.js';
 import { errors, GatewayError } from '../lib/errors.js';
@@ -15,6 +15,8 @@ const SESSION_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const STABLE_AFTER_MS = 60_000;
 /** Pause between resuming sessions at startup, so they do not all log in at the same instant. */
 const RESUME_STAGGER_MS = 750;
+/** Shown to the person linking a number, so it says who can fix it. */
+const CLIENT_OUTDATED_REASON = "FlexDesk's WhatsApp service needs an update before it can link a number. Contact FlexDesk support.";
 /** Statuses that are reported to FlexDesk. The QR code and connecting states are polled instead. */
 const NOTIFIED: ReadonlySet<SessionStatus> = new Set(['open', 'reconnecting', 'logged_out', 'replaced', 'qr_expired', 'error']);
 
@@ -391,6 +393,9 @@ export class SessionManager {
     runtime.lastDisconnect = { code: event.code ?? null, reason: event.reason };
     const disconnect = { disconnectCode: event.code ?? null, disconnectReason: event.reason };
     this.deps.logger.info({ sessionId: runtime.id, code: event.code, disposition: event.disposition }, 'WhatsApp connection closed');
+    if (event.code === CLIENT_OUTDATED) {
+      this.deps.logger.error({ sessionId: runtime.id }, 'WhatsApp rejected this WhatsApp Web version; upgrade Baileys');
+    }
 
     switch (event.disposition) {
       case 'reconnect_now':
@@ -416,6 +421,10 @@ export class SessionManager {
         return;
       case 'replaced':
         await this.setStatus(runtime, 'replaced', disconnect);
+        return;
+      case 'client_outdated':
+        runtime.lastDisconnect = { code: event.code ?? null, reason: CLIENT_OUTDATED_REASON };
+        await this.setStatus(runtime, 'error', { ...disconnect, disconnectReason: CLIENT_OUTDATED_REASON });
         return;
       case 'qr_expired':
         await this.setStatus(runtime, 'qr_expired', disconnect);
