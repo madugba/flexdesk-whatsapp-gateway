@@ -125,6 +125,22 @@ test('replaced and relink never fight for the session; expired QR is reported', 
   await eventually(() => h.engines.created.filter((e) => e.sessionId === 'school-0002').length === 2);
 });
 
+test('a gateway WhatsApp considers outdated is reported as our problem, not as an expired QR', async () => {
+  await h.manager.create('school-0001');
+  await eventually(() => h.engines.created.some((e) => e.started));
+  h.engines.latest('school-0001').emit({ type: 'close', code: 405, reason: 'Connection Failure', disposition: 'client_outdated' });
+  await eventually(async () => (await h.manager.get('school-0001')).status === 'error');
+
+  const { lastDisconnect } = await h.manager.get('school-0001');
+  assert.equal(lastDisconnect?.code, 405);
+  assert.match(lastDisconnect?.reason ?? '', /needs an update/);
+  await eventually(async () => (await h.events('session.status')).length === 1);
+  assert.match(JSON.stringify(await h.events('session.status')), /needs an update/);
+
+  await h.manager.reconnect('school-0001');
+  await eventually(() => h.engines.created.length === 2);
+});
+
 test('inbound: recorded once, queued for FlexDesk once, read receipt sent, duplicates and redeliveries ignored', async () => {
   const engine = await openSession();
   engine.emit(incoming('MSG1'));
